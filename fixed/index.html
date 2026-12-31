@@ -11,13 +11,16 @@
 <meta name="theme-color" content="#121317" media="(prefers-color-scheme:dark)">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
+<script>if(navigator.standalone||matchMedia('(display-mode:standalone)').matches)document.documentElement.classList.add('home')</script>
 <style>
 :root{color-scheme:light dark;--page:light-dark(#eceef2,#121317);--bar:light-dark(#fff,#1e2025);--ink:light-dark(#17181c,#f3f4f6);--mut:light-dark(#6a6e79,#a0a4af);--line:light-dark(#d9dce3,#393c45)}
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--page);color:var(--ink);font:16px/1.55 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);word-break:keep-all}
-/* iOS 26부터 홈 화면 앱의 맨 위에 흐림 효과가 덮인다. 맨 위에 고정된 불투명한 띠가 있으면 iOS가 흐림 대신 그 색을 쓴다(높이 10px 초과, 폭 90% 이상) */
+/* iOS 26부터 홈 화면 앱의 맨 위(상태 표시줄 아래 약 40px까지)에 흐림 효과가 덮인다.
+   그 구간을 배경색 띠로 비워 두고 앱은 그 아래에서 시작한다. 효과가 남아 있어도 글자에 닿지 않는다 */
 #edge{display:none}
-@media (display-mode:standalone){#edge{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top,0px),14px);background-color:var(--page);z-index:2147483647}body{padding-top:max(env(safe-area-inset-top,0px),14px)}}
+.home #edge{display:block;position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 40px);background-color:var(--page);z-index:2147483647}
+.home body{padding-top:calc(env(safe-area-inset-top,0px) + 40px)}
 iframe{flex:1;width:100%;border:0;display:block}[hidden]{display:none!important}
 #pad{flex:none;height:env(safe-area-inset-bottom,0px);background:var(--bar)}
 #cover{position:fixed;inset:0;background:var(--page);display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;padding:24px}
@@ -31,7 +34,11 @@ button{min-height:48px;padding:0 22px;border:0;border-radius:14px;background:var
 <script>
 {
 /* 앱 주소와 개인 열쇠는 이 파일에 없다. 링크의 # 뒤에만 있고, # 뒤는 서버로 전송되지 않는다 */
-const $=i=>document.getElementById(i),SAVE='fixed-link';
+const $=i=>document.getElementById(i),SAVE='fixed-link',SHELL='shell-3';
+/* 이 페이지가 새로 올라왔으면 저장된 옛 페이지 대신 새 것을 연다. 같은 버전으로는 한 번만 시도한다 */
+const fresh=async()=>{try{const t=await(await fetch('index.html?t='+Date.now(),{cache:'no-store'})).text(),v=(t.match(/SHELL='(shell-\d+)'/)||[])[1];
+ if(v&&v!==SHELL&&sessionStorage.getItem('tried')!==v){sessionStorage.setItem('tried',v);location.reload()}}catch{}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 const parse=t=>{const h=t.includes('#')?t.slice(t.indexOf('#')+1):'',q=new URLSearchParams(h||(t.includes('?')?t.slice(t.indexOf('?')+1):''));
  const u=h?q.get('u'):t.split('?')[0].trim(),k=q.get('k');
  return /^https:\/\/script\.google\.com\/[\w\/.-]+\/exec$/.test(u||'')&&/^\w{16,128}$/.test(k||'')?{u,k}:null};
@@ -47,6 +54,6 @@ $('go').onclick=()=>{if($('paste').hidden){show({});return}const v=parse($('past
 addEventListener('message',e=>{if(!/^https:\/\/([\w-]+\.googleusercontent|script\.google)\.com$/.test(e.origin)||e.data?.fixed!=='reopen'||!cur)return;
  const {tab,ym,v}=e.data;const n={tab:String(tab),ym:String(ym),v:String(v)};try{sessionStorage.setItem('next',JSON.stringify(n));location.reload()}catch{show(n)}});
 const boot=()=>{cur=parse(location.href.includes('#')?location.href:'')||store.get();if(cur){store.set(cur);let n={};try{n=JSON.parse(sessionStorage.getItem('next'))||{};sessionStorage.removeItem('next')}catch{}show(n)}else ask('받은 링크를 붙여넣어 주세요.')};
-addEventListener('hashchange',boot);boot();
+addEventListener('hashchange',boot);boot();fresh();
 }
 </script></body></html>
