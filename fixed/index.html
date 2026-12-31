@@ -15,6 +15,9 @@
 :root{color-scheme:light dark;--page:light-dark(#eceef2,#121317);--bar:light-dark(#fff,#1e2025);--ink:light-dark(#17181c,#f3f4f6);--mut:light-dark(#6a6e79,#a0a4af);--line:light-dark(#d9dce3,#393c45)}
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--page);color:var(--ink);font:16px/1.55 -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);word-break:keep-all}
+/* iOS 26부터 홈 화면 앱의 맨 위에 흐림 효과가 덮인다. 맨 위에 고정된 불투명한 띠가 있으면 iOS가 흐림 대신 그 색을 쓴다(높이 10px 초과, 폭 90% 이상) */
+#edge{display:none}
+@media (display-mode:standalone){#edge{display:block;position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top,0px),14px);background-color:var(--page);z-index:2147483647}body{padding-top:max(env(safe-area-inset-top,0px),14px)}}
 iframe{flex:1;width:100%;border:0;display:block}[hidden]{display:none!important}
 #pad{flex:none;height:env(safe-area-inset-bottom,0px);background:var(--bar)}
 #cover{position:fixed;inset:0;background:var(--page);display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;padding:24px}
@@ -22,6 +25,7 @@ iframe{flex:1;width:100%;border:0;display:block}[hidden]{display:none!important}
 textarea{width:min(320px,86vw);height:96px;font:16px/1.4 inherit;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bar);color:var(--ink)}
 button{min-height:48px;padding:0 22px;border:0;border-radius:14px;background:var(--ink);color:var(--page);font:600 16px/1 inherit}
 </style></head><body>
+<div id="edge" aria-hidden="true"></div>
 <iframe id="app" title="고정지출" hidden referrerpolicy="no-referrer" allow="clipboard-write"></iframe><div id="pad"></div>
 <div id="cover" role="status"><img src="icon-192.png" alt=""><p id="msg">여는 중이에요</p><textarea id="paste" hidden aria-label="받은 링크" placeholder="받은 링크 붙여넣기"></textarea><button id="go" hidden>열기</button></div>
 <script>
@@ -41,8 +45,8 @@ $('app').addEventListener('load',()=>{if(!$('app').src)return;clearTimeout(tm);$
 $('go').onclick=()=>{if($('paste').hidden){show({});return}const v=parse($('paste').value);if(!v){$('msg').textContent='링크가 맞지 않아요. 받은 링크 전체를 다시 복사해 주세요.';return}cur=v;store.set(v);show({})};
 /* 앱 안의 새로고침 버튼 */
 addEventListener('message',e=>{if(!/^https:\/\/([\w-]+\.googleusercontent|script\.google)\.com$/.test(e.origin)||e.data?.fixed!=='reopen'||!cur)return;
- const {tab,ym,v}=e.data;show({tab:String(tab),ym:String(ym),v:String(v)})});
-const boot=()=>{cur=parse(location.href.includes('#')?location.href:'')||store.get();if(cur){store.set(cur);show({})}else ask('받은 링크를 붙여넣어 주세요.')};
+ const {tab,ym,v}=e.data;const n={tab:String(tab),ym:String(ym),v:String(v)};try{sessionStorage.setItem('next',JSON.stringify(n));location.reload()}catch{show(n)}});
+const boot=()=>{cur=parse(location.href.includes('#')?location.href:'')||store.get();if(cur){store.set(cur);let n={};try{n=JSON.parse(sessionStorage.getItem('next'))||{};sessionStorage.removeItem('next')}catch{}show(n)}else ask('받은 링크를 붙여넣어 주세요.')};
 addEventListener('hashchange',boot);boot();
 }
 </script></body></html>
