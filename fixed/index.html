@@ -25,7 +25,7 @@ iframe{flex:1;width:100%;border:0;display:block}[hidden]{display:none!important}
 #pad{flex:none;height:env(safe-area-inset-bottom,0px);background:var(--bar)}
 #cover{position:fixed;inset:0;background:var(--page);display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;padding:24px}
 #cover img{width:84px;height:84px;border-radius:20px}#msg{margin:0;color:var(--mut);max-width:300px}
-textarea{width:min(320px,86vw);height:96px;font:16px/1.4 inherit;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bar);color:var(--ink)}
+textarea{width:min(320px,86vw);height:96px;font:16px/1.4 inherit;padding:12px;border:1px solid var(--line);border-radius:14px;background:#fff;color:#17181c}
 button{min-height:48px;padding:0 22px;border:0;border-radius:14px;background:var(--ink);color:var(--page);font:600 16px/1 inherit}
 </style></head><body>
 <div id="edge" aria-hidden="true"></div>
@@ -34,7 +34,7 @@ button{min-height:48px;padding:0 22px;border:0;border-radius:14px;background:var
 <script>
 {
 /* 앱 주소와 개인 열쇠는 이 파일에 없다. 링크의 # 뒤에만 있고, # 뒤는 서버로 전송되지 않는다 */
-const $=i=>document.getElementById(i),SAVE='fixed-link',SHELL='shell-3';
+const $=i=>document.getElementById(i),SAVE='fixed-link',SHELL='shell-4';
 /* 이 페이지가 새로 올라왔으면 저장된 옛 페이지 대신 새 것을 연다. 같은 버전으로는 한 번만 시도한다 */
 const fresh=async()=>{try{const t=await(await fetch('index.html?t='+Date.now(),{cache:'no-store'})).text(),v=(t.match(/SHELL='(shell-\d+)'/)||[])[1];
  if(v&&v!==SHELL&&sessionStorage.getItem('tried')!==v){sessionStorage.setItem('tried',v);location.reload()}}catch{}};
@@ -51,7 +51,11 @@ const show=extra=>{clearTimeout(tm);$('msg').textContent='여는 중이에요';$
 $('app').addEventListener('load',()=>{if(!$('app').src)return;clearTimeout(tm);$('cover').hidden=true});
 $('go').onclick=()=>{if($('paste').hidden){show({});return}const v=parse($('paste').value);if(!v){$('msg').textContent='링크가 맞지 않아요. 받은 링크 전체를 다시 복사해 주세요.';return}cur=v;store.set(v);show({})};
 /* 앱 안의 새로고침 버튼 */
-addEventListener('message',e=>{if(!/^https:\/\/([\w-]+\.googleusercontent|script\.google)\.com$/.test(e.origin)||e.data?.fixed!=='reopen'||!cur)return;
+const paint=c=>{const ok=x=>/^#[0-9a-f]{6}$/i.test(x||'');if(!c||!ok(c.page)||!ok(c.ink))return;const t=document.documentElement.style;t.setProperty('--page',c.page);t.setProperty('--ink',c.ink);t.setProperty('--mut',c.ink);document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=c.page);try{localStorage.setItem('fixed-color',JSON.stringify({page:c.page,ink:c.ink}))}catch{}};
+try{paint(JSON.parse(localStorage.getItem('fixed-color')))}catch{}
+addEventListener('message',e=>{if(!/^https:\/\/([\w-]+\.googleusercontent|script\.google)\.com$/.test(e.origin))return;
+ if(e.data?.fixed==='color'){paint(e.data);return}
+ if(e.data?.fixed!=='reopen'||!cur)return;
  const {tab,ym,v}=e.data;const n={tab:String(tab),ym:String(ym),v:String(v)};try{sessionStorage.setItem('next',JSON.stringify(n));location.reload()}catch{show(n)}});
 const boot=()=>{cur=parse(location.href.includes('#')?location.href:'')||store.get();if(cur){store.set(cur);let n={};try{n=JSON.parse(sessionStorage.getItem('next'))||{};sessionStorage.removeItem('next')}catch{}show(n)}else ask('받은 링크를 붙여넣어 주세요.')};
 addEventListener('hashchange',boot);boot();fresh();
